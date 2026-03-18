@@ -81,3 +81,10 @@ C:\Users\Vinicius\Desktop\PROG\Assistente IA\FutebolAssistenteIA\obj\Debug\net9.
 C:\Users\Vinicius\Desktop\PROG\Assistente IA\FutebolAssistenteIA\obj\Debug\net9.0\FutebolAssistenteIA.pdb
 C:\Users\Vinicius\Desktop\PROG\Assistente IA\FutebolAssistenteIA\obj\Debug\net9.0\FutebolAssistenteIA.genruntimeconfig.cache
 C:\Users\Vinicius\Desktop\PROG\Assistente IA\FutebolAssistenteIA\obj\Debug\net9.0\ref\FutebolAssistenteIA.dll
+C:\Users\Vinicius\Desktop\PROG\Assistente IA\FutebolAssistenteIA\bin\Debug\net9.0\NAudio.dll
+C:\Users\Vinicius\Desktop\PROG\Assistente IA\FutebolAssistenteIA\bin\Debug\net9.0\NAudio.Asio.dll
+C:\Users\Vinicius\Desktop\PROG\Assistente IA\FutebolAssistenteIA\bin\Debug\net9.0\NAudio.Core.dll
+C:\Users\Vinicius\Desktop\PROG\Assistente IA\FutebolAssistenteIA\bin\Debug\net9.0\NAudio.Midi.dll
+C:\Users\Vinicius\Desktop\PROG\Assistente IA\FutebolAssistenteIA\bin\Debug\net9.0\NAudio.Wasapi.dll
+C:\Users\Vinicius\Desktop\PROG\Assistente IA\FutebolAssistenteIA\bin\Debug\net9.0\NAudio.WinMM.dll
+C:\Users\Vinicius\Desktop\PROG\Assistente IA\FutebolAssistenteIA\obj\Debug\net9.0\FutebolAssistenteIA.sourcelink.json

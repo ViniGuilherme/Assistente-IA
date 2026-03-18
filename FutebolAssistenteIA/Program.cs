@@ -16,8 +16,6 @@ catch (Exception ex)
     Console.WriteLine();
     Console.WriteLine("Defina as variáveis de ambiente:");
     Console.WriteLine("OPENAI_API_KEY");
-    Console.WriteLine("AZURE_SPEECH_KEY");
-    Console.WriteLine("AZURE_SPEECH_REGION");
     Console.WriteLine();
     Console.WriteLine("Depois execute o programa novamente.");
     return;
