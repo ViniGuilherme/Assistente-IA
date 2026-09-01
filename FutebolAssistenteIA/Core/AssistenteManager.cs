@@ -7,30 +7,30 @@ using FutebolAssistenteIA.Services;
 
 namespace FutebolAssistenteIA.Core;
 
-public sealed class AssistenteManager
+public sealed class GerenciadorAssistente
 {
-    private const int MaxHistoryMessages = 10;
+    private const int MensagensHistoricoMaximo = 10;
 
-    private readonly IAService _iaService;
-    private readonly SpeechToTextService _speechToTextService;
-    private readonly TextToSpeechService _textToSpeechService;
+    private readonly ServicoIA _servicoIA;
+    private readonly ServicoEntradaVoz _servicoEntradaVoz;
+    private readonly ServicoSaidaVoz _servicoSaidaVoz;
 
-    private readonly List<Message> _history = new();
-    private string _gameContext;
+    private readonly List<Mensagem> _historico = new();
+    private string _contextoJogo;
 
-    public AssistenteManager(
-        IAService iaService,
-        SpeechToTextService speechToTextService,
-        TextToSpeechService textToSpeechService,
-        string initialGameContext)
+    public GerenciadorAssistente(
+        ServicoIA servicoIA,
+        ServicoEntradaVoz servicoEntradaVoz,
+        ServicoSaidaVoz servicoSaidaVoz,
+        string contextoJogoInicial)
     {
-        _iaService = iaService;
-        _speechToTextService = speechToTextService;
-        _textToSpeechService = textToSpeechService;
-        _gameContext = initialGameContext ?? string.Empty;
+        _servicoIA = servicoIA;
+        _servicoEntradaVoz = servicoEntradaVoz;
+        _servicoSaidaVoz = servicoSaidaVoz;
+        _contextoJogo = contextoJogoInicial ?? string.Empty;
     }
 
-    public async Task RunAsync(CancellationToken cancellationToken)
+    public async Task ExecutarAsync(CancellationToken tokenCancelamento)
     {
         Console.WriteLine();
         Console.WriteLine("Assistente técnico por voz iniciado.");
@@ -38,70 +38,70 @@ public sealed class AssistenteManager
         Console.WriteLine("Dica (extra): você pode atualizar o contexto dizendo 'contexto: ...'.");
         Console.WriteLine();
 
-        await _speechToTextService.StartAsync(cancellationToken);
+        await _servicoEntradaVoz.IniciarAsync(tokenCancelamento);
 
         try
         {
-            while (!cancellationToken.IsCancellationRequested)
+            while (!tokenCancelamento.IsCancellationRequested)
             {
-                var utterance = (await _speechToTextService.WaitForNextUtteranceAsync(cancellationToken)).Trim();
-                if (utterance.Length == 0) continue;
+                var enunciado = (await _servicoEntradaVoz.AguardarProximoEnunciadoAsync(tokenCancelamento)).Trim();
+                if (enunciado.Length == 0) continue;
 
-                Console.WriteLine($"Você: {utterance}");
+                Console.WriteLine($"Você: {enunciado}");
 
                 // Pausa o microfone durante a fala da IA.
-                await _speechToTextService.StopAsync();
+                await _servicoEntradaVoz.PararAsync();
 
-                if (IsExitCommand(utterance))
+                if (EhComandoSaida(enunciado))
                 {
                     break;
                 }
 
-                if (TryExtractContextUpdate(utterance, out var newContext))
+                if (TentarExtrairAtualizacaoContexto(enunciado, out var novoContexto))
                 {
-                    _gameContext = newContext;
-                    var confirm = "Contexto atualizado. Pode continuar descrevendo o que está acontecendo.";
-                    Console.WriteLine($"Assistente: {confirm}");
-                    await _textToSpeechService.SpeakAsync(confirm, cancellationToken);
-                    await _speechToTextService.StartAsync(cancellationToken);
+                    _contextoJogo = novoContexto;
+                    var confirmacao = "Contexto atualizado. Pode continuar descrevendo o que está acontecendo.";
+                    Console.WriteLine($"Assistente: {confirmacao}");
+                    await _servicoSaidaVoz.FaleAsync(confirmacao, tokenCancelamento);
+                    await _servicoEntradaVoz.IniciarAsync(tokenCancelamento);
                     continue;
                 }
 
-                _history.Add(new Message("user", utterance));
-                TrimHistory();
+                _historico.Add(new Mensagem("user", enunciado));
+                ApagarHistoricoAntigo();
 
-                var reply = await _iaService.GetAssistantReplyAsync(_history, _gameContext, cancellationToken);
-                Console.WriteLine($"Assistente: {reply}");
+                var resposta = await _servicoIA.ObterRespostaAssistenteAsync(_historico, _contextoJogo, tokenCancelamento);
+                Console.WriteLine($"Assistente: {resposta}");
 
-                _history.Add(new Message("assistant", reply));
-                TrimHistory();
+                _historico.Add(new Mensagem("assistant", resposta));
+                ApagarHistoricoAntigo();
 
-                await _textToSpeechService.SpeakAsync(reply, cancellationToken);
-                await _speechToTextService.StartAsync(cancellationToken);
+                await _servicoSaidaVoz.FaleAsync(resposta, tokenCancelamento);
+                await _servicoEntradaVoz.IniciarAsync(tokenCancelamento);
             }
         }
         finally
         {
-            await _speechToTextService.StopAsync();
+            await _servicoEntradaVoz.PararAsync();
         }
     }
 
-    private static bool IsExitCommand(string text)
+    private static bool EhComandoSaida(string texto)
     {
-        var t = text.Trim().ToLowerInvariant();
+        var t = texto.Trim().ToLowerInvariant();
         return t is "sair" or "encerrar" or "exit" or "pare";
     }
 
-    private static bool TryExtractContextUpdate(string text, out string newContext)
+    private static bool TentarExtrairAtualizacaoContexto(string texto, out string novoContexto)
     {
         // Ex.: "contexto: estou com 4-3-3 e quero marcar mais alto"
-        newContext = string.Empty;
+        novoContexto = string.Empty;
 
-        var trimmed = text.Trim();
+        var trimmed = texto.Trim();
         if (trimmed.StartsWith("contexto:", StringComparison.OrdinalIgnoreCase))
         {
-            newContext = trimmed.Substring("contexto:".Length).Trim();
-            return newContext.Length > 0;
+            novoContexto = trimmed.Substring("contexto:".Length).Trim();
+            return novoContexto.Length > 0;
         }
 
         if (trimmed.StartsWith("/contexto", StringComparison.OrdinalIgnoreCase))
@@ -109,20 +109,20 @@ public sealed class AssistenteManager
             var idx = trimmed.IndexOf(':');
             if (idx >= 0 && idx < trimmed.Length - 1)
             {
-                newContext = trimmed[(idx + 1)..].Trim();
-                return newContext.Length > 0;
+                novoContexto = trimmed[(idx + 1)..].Trim();
+                return novoContexto.Length > 0;
             }
         }
 
         return false;
     }
 
-    private void TrimHistory()
+    private void ApagarHistoricoAntigo()
     {
-        if (_history.Count <= MaxHistoryMessages) return;
+        if (_historico.Count <= MensagensHistoricoMaximo) return;
 
-        var removeCount = _history.Count - MaxHistoryMessages;
-        _history.RemoveRange(0, removeCount);
+        var quantidadeRemover = _historico.Count - MensagensHistoricoMaximo;
+        _historico.RemoveRange(0, quantidadeRemover);
     }
 }
 

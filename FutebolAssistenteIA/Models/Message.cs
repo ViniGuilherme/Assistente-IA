@@ -1,4 +1,4 @@
 namespace FutebolAssistenteIA.Models;
 
-public sealed record Message(string Role, string Content);
+public sealed record Mensagem(string Funcao, string Conteudo);
 

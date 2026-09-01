@@ -4,10 +4,10 @@ using FutebolAssistenteIA.Services;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
-AppConfig config;
+ConfiguradorApp configuracao;
 try
 {
-    config = AppConfig.LoadFromEnvironment();
+    configuracao = ConfiguradorApp.CarregarDoAmbiente();
 }
 catch (Exception ex)
 {
@@ -26,22 +26,22 @@ Console.WriteLine();
 Console.WriteLine("Contexto inicial (opcional):");
 Console.WriteLine("Ex.: Formação 4-3-3; pressão alta; você quer marcar por dentro; placar 1x0.");
 Console.Write("Digite e pressione Enter (ou deixe em branco): ");
-var initialContext = Console.ReadLine() ?? string.Empty;
+var contextoInicial = Console.ReadLine() ?? string.Empty;
 
-using var speechToText = new SpeechToTextService(config);
-using var textToSpeech = new TextToSpeechService();
-var iaService = new IAService(config);
-var manager = new AssistenteManager(iaService, speechToText, textToSpeech, initialContext);
+using var entradaVoz = new ServicoEntradaVoz(configuracao);
+using var saidaVoz = new ServicoSaidaVoz();
+var servicoIA = new ServicoIA(configuracao);
+var gerenciador = new GerenciadorAssistente(servicoIA, entradaVoz, saidaVoz, contextoInicial);
 
-using var cts = new CancellationTokenSource();
+using var tokenCancelamento = new CancellationTokenSource();
 Console.CancelKeyPress += (_, e) =>
 {
     e.Cancel = true;
-    cts.Cancel();
+    tokenCancelamento.Cancel();
     Console.WriteLine();
     Console.WriteLine("Cancelando...");
 };
 
-await manager.RunAsync(cts.Token);
+await gerenciador.ExecutarAsync(tokenCancelamento.Token);
 
 Console.WriteLine("Encerrado.");
